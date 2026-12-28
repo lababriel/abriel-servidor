@@ -1,0 +1,56 @@
+\<!DOCTYPE html>
+
+\<html lang="es">
+\<head>
+\<meta charset="UTF-8">
+\<meta name="viewport" content="width=device-width, initial-scale=1">
+\<meta name="theme-color" content="#211331">
+\<title>Seguimiento | Laboratorio Celular Abriel\</title>
+\<style>
+\*{box-sizing\:border-box}
+body{margin:0;background:#100e15;color:#f4f0f7;font:16px system-ui,sans-serif}
+header,main{max-width:650px;margin\:auto;padding:18px}
+header{border-bottom:1px solid #765e36;text-align\:center}
+h1{color:#e6bf70;font-size:23px;margin:8px 0}
+h2{margin:5px 0}
+.logo{font-size:38px}
+.panel{background:#201a29;border:1px solid #44364e;border-radius:15px;padding:17px;margin:14px 0}
+input{width:100%;padding:13px;background:#15111b;color\:white;border:1px solid #64516e;border-radius:9px;font\:inherit}
+button{background:#56317e;color\:white;border:1px solid #8764aa;border-radius:9px;padding:12px 16px;font\:inherit;cursor\:pointer}
+.gold{background:#d5ae63;color:#18111e;border:0}
+button\:disabled{opacity:.5}
+.muted{color:#c2b4cb}
+.estado{color:#e6bf70;font-size:21px;font-weight\:bold}
+.barra{height:9px;background:#49365d;border-radius:20px;overflow\:hidden;margin:12px 0}
+.progreso{height:100%;background:#d5ae63;width:0;transition\:width .3s}
+.paso{padding:9px 0;border-bottom:1px solid #44364e}
+.paso.actual{color:#e6bf70;font-weight\:bold}
+.media{width:100%;max-height:360px;object-fit\:contain;border-radius:10px;background:#100e15;margin-top:9px}
+.evidencia{background:#17121e;border:1px solid #44364e;padding:10px;border-radius:10px;margin:12px 0}
+[hidden]{display\:none!important}
+\</style>
+\</head>
+\<body>
+\<header>
+\<div class="logo">🔬\</div>
+\<h1>LABORATORIO CELULAR ABRIEL\</h1>
+\<div class="muted">Seguimiento de reparación\</div>
+\</header>
+\<main>
+\<section class="panel" id="busqueda">
+\<h2>Consultar reparación\</h2>
+\<p class="muted">Escribe tu folio o abre el enlace de seguimiento recibido.\</p>
+\<input id="codigo" placeholder="Ejemplo: ABR-000001">
+\<br>\<br>
+\<button class="gold" onclick="consultar()">Consultar estado\</button>
+\</section>
+
+\<section class="panel" id="resultado" hidden> \<div class="muted">Folio de reparación\</div> \<h2 id="folio">\</h2> \<div class="muted">Equipo\</div> \<h2 id="equipo">\</h2> \<p class="muted">Estado actual\</p> \<div class="estado" id="estado">\</div> \<div class="barra">\<div class="progreso" id="progreso">\</div>\</div> \<p class="muted" id="porcentaje">\</p> \<h3>Progreso de reparación\</h3> \<div id="pasos">\</div> \<p class="muted" id="actualizado">\</p> \</section>
+
+\<section class="panel" id="evidencias" hidden> \<h2>Fotos y vídeos de la reparación\</h2> \<div id="archivos">\</div> \</section>
+
+\<div class="panel" id="mensaje">Ingresa tu folio para consultar el estado de tu equipo.\</div> \</main>
+
+\<script> const estados=[ 'Equipo recibido', 'En diagnóstico', 'Esperando refacciones', 'En reparación', 'Pruebas de funcionamiento', 'Listo para entregar', 'Entregado' ];  const $=id=>document.getElementById(id);  function textoSeguro(valor){ return String(valor??'').replace(/[&<>"']/g,c=>({ '&':'\&amp;','<':'\&lt;','>':'\&gt;','"':'\&quot;',"'":'\&#39;' }[c])); }  async function consultar(){ const codigo=$('codigo').value.trim(); if(!codigo){$('mensaje').textContent='Escribe tu folio.';return} $('mensaje').textContent='Consultando reparación...'; $('resultado').hidden=true; $('evidencias').hidden=true;  try{ const respuesta=await fetch('/api/seguimiento?codigo='+encodeURIComponent(codigo),{cache:'no-store'}); const datos=await respuesta.json();  if(!respuesta.ok)throw new Error(datos.error||'No se encontró la reparación.');  $('folio').textContent=datos.folio; $('equipo').textContent=datos.equipo; $('estado').textContent=datos.estado;  const indice=estados.indexOf(datos.estado); const porcentaje=Math.round(((Math.max(0,indice)+1)/estados.length)\*100); $('progreso').style.width=porcentaje+'%'; $('porcentaje').textContent=porcentaje+'% del proceso';  $('pasos').innerHTML=estados.map((estado,i)=> '\<div class="paso '+(i<=indice?'actual':'')+'">'+ (i<=indice?'✓ ':'○ ')+textoSeguro(estado)+'\</div>' ).join('');  $('actualizado').textContent='Última actualización: '+(datos.actualizado?new Date(datos.actualizado).toLocaleString('es-MX'):'No disponible');  const archivos=(datos.evidencias||[]); $('archivos').innerHTML=archivos.map(x=>{ const url=textoSeguro(x.url); const titulo=textoSeguro(x.titulo||'Evidencia de reparación'); if(x.tipo==='video'){ return '\<div class="evidencia">\<p>'+titulo+'\</p>\<video class="media" controls playsinline src="'+url+'">\</video>\</div>'; } return '\<div class="evidencia">\<p>'+titulo+'\</p>\<a href="'+url+'" target="\_blank" rel="noopener">\<img class="media" src="'+url+'" alt="'+titulo+'">\</a>\</div>'; }).join('')||'\<p class="muted">Todavía no hay fotografías ni vídeos publicados.\</p>';  $('resultado').hidden=false; $('evidencias').hidden=false; $('mensaje').textContent='Seguimiento actualizado correctamente.';  }catch(error){ $('mensaje').textContent=error.message; } }  const inicial=new URLSearchParams(location.search).get('codigo'); if(inicial){$('codigo').value=inicial;consultar();} \</script>
+
+\</body> \</html>

@@ -1,0 +1,11 @@
+{
+   "name": "abriel-servidor",
+   "version": "1.0.0",
+   "private": true,
+   "scrips": {
+    "start": "node server.js"
+ },
+ "engines": {
+   "node": ">=18"
+ }
+}

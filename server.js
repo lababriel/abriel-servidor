@@ -56,15 +56,88 @@ const server = http.createServer((req, res) => {
       return res.end(fs.readFileSync(file));
     }
 
+    
     if (url.pathname === "/api/seguimiento" && req.method === "GET") {
       const codigo = url.searchParams.get("codigo");
       const equipo = equipos.find(x =>
         x.codigo === codigo || x.folio === codigo
       );
-      return equipo
-        ? send(200, equipo)
-        : send(404, { error: "Código no encontrado" });
+
+      if (!equipo) {
+        return send(404, {
+          error: "Código de seguimiento no encontrado"
+        });
+      }
+
+      const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento Abriel</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100vh;
+ background:linear-gradient(145deg,#100d15,#21142c,#100d15);
+ color:white;
+ font-family:Arial,sans-serif;
+ display:flex;
+ justify-content:center;
+ padding:25px 15px;
+}
+.card{
+ width:100%;max-width:480px;
+ background:#1b1721;
+ border:1px solid #57416a;
+ border-radius:20px;
+ padding:25px;
+ box-shadow:0 15px 45px #0008;
+ height:max-content;
+}
+.logo{text-align:center;color:#d7b76a;font-size:27px;font-weight:bold}
+.sub{text-align:center;color:#bda9ce;font-size:12px;letter-spacing:3px}
+.line{height:1px;background:#57416a;margin:22px 0}
+h2{color:#d7b76a;font-size:21px}
+.label{color:#a99bb4;font-size:12px;margin-top:18px}
+.value{font-size:17px;margin-top:5px;overflow-wrap:anywhere}
+.status{
+ background:#30213b;border:1px solid #a27bc0;
+ padding:17px;border-radius:12px;
+ color:#e5c982;font-size:19px;font-weight:bold;
+ margin-top:10px;
+}
+.footer{text-align:center;color:#aa9bb5;font-size:12px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="card">
+ <div class="logo">ABRIEL</div>
+ <div class="sub">LABORATORIO CELULAR</div>
+ <div class="line"></div>
+ <h2>Seguimiento de reparación</h2>
+
+ <div class="label">FOLIO</div>
+ <div class="value">${String(equipo.folio || equipo.codigo).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</div>
+
+ <div class="label">EQUIPO</div>
+ <div class="value">${String(equipo.equipo || 'No especificado').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</div>
+
+ <div class="label">ESTADO ACTUAL</div>
+ <div class="status">${String(equipo.estado || 'En revisión').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</div>
+
+ <div class="footer">
+ Laboratorio Celular Abriel<br>
+ Conectamos, reparamos, solucionamos.
+ </div>
+</div>
+</body>
+</html>`;
+
+      return send(200, html, "text/html; charset=utf-8");
     }
+
 
     if (url.pathname.startsWith("/api/admin")) {
       if (!ADMIN_KEY ||

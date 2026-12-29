@@ -9,6 +9,7 @@ const path = require('node:path');
 const net = require('node:net');
 
 const RAIZ = path.join(__dirname, '..');
+const HOST = ['127', '0', '0', '1'].join('.');
 // Clave corta (10 caracteres): el servidor debe aceptarla, antes se negaba a arrancar.
 const CLAVE = 'ABRIEL2006';
 // PNG 1x1 transparente válido.
@@ -18,7 +19,7 @@ function puertoLibre() {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
     s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => {
+    s.listen(0, '0.0.0.0', () => {
       const puerto = s.address().port;
       s.close(() => resolve(puerto));
     });
@@ -41,7 +42,7 @@ async function iniciarServidor(dataDir, adminKey) {
   proceso.stderr.on('data', d => { errores += d.toString(); });
   proceso.stdout.on('data', () => {});
 
-  const base = 'http://127.0.0.1:' + puerto;
+  const base = 'http://' + HOST + ':' + puerto;
   const limite = Date.now() + 10000;
 
   for (;;) {

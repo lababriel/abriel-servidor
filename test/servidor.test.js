@@ -41,7 +41,7 @@ async function iniciarServidor(dataDir, adminKey) {
   const limite = Date.now() + 10000;
 
   for (;;) {
-    if (proceso.exitCode !== null) {
+    if (proceso.exitCode !== null || proceso.signalCode !== null) {
       throw new Error('El servidor terminó antes de responder: ' + errores);
     }
     try {
@@ -61,10 +61,10 @@ async function iniciarServidor(dataDir, adminKey) {
     base,
     errores: () => errores,
     async detener() {
-      if (proceso.exitCode === null) {
-        proceso.kill('SIGTERM');
-        await new Promise(resolve => proceso.once('exit', resolve));
-      }
+      if (proceso.exitCode !== null || proceso.signalCode !== null) return;
+      const fin = new Promise(resolve => proceso.once('exit', resolve));
+      proceso.kill('SIGTERM');
+      await fin;
     }
   };
 }

@@ -249,7 +249,7 @@ function servirArchivo(req, res, archivo, mime) {
   });
 }
 
-// Devuelve el equipo de una referencia (folio o codigo) o null.
+// Devuelve la referencia (folio o codigo) recibida en el cuerpo, o cadena vacía.
 function referenciaDe(data) {
   return String(data.folio || data.codigo || '').trim();
 }

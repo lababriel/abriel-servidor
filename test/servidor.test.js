@@ -27,9 +27,13 @@ function puertoLibre() {
 
 async function iniciarServidor(dataDir, adminKey) {
   const puerto = await puertoLibre();
+  const env = { ...process.env, PORT: String(puerto), DATA_DIR: dataDir };
+  delete env.ADMIN_KEY;
+  delete env.ADMIN_KEYS;
+  if (adminKey) env.ADMIN_KEY = adminKey;
   const proceso = spawn(process.execPath, ['server.js'], {
     cwd: RAIZ,
-    env: { ...process.env, PORT: String(puerto), ADMIN_KEY: adminKey, DATA_DIR: dataDir },
+    env,
     stdio: ['ignore', 'pipe', 'pipe']
   });
 
@@ -332,4 +336,26 @@ test('servidor Abriel: autenticación, seguimiento público y administración', 
       await srv3.detener();
     }
   });
+});
+
+test('sin ADMIN_KEY la página pública funciona y la administración responde 503', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'abriel-sin-clave-'));
+  const srv = await iniciarServidor(dataDir, null);
+  t.after(async () => {
+    await srv.detener();
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  const pagina = await fetch(srv.base + '/');
+  assert.equal(pagina.status, 200);
+  assert.ok((await pagina.text()).includes('LABORATORIO CELULAR ABRIEL'));
+
+  const admin = await fetch(srv.base + '/api/admin', {
+    method: 'GET',
+    headers: { authorization: 'Bearer LABORATORIOCELULARABRIEL', 'content-type': 'application/json' }
+  });
+  assert.equal(admin.status, 503);
+
+  const pub = await fetch(srv.base + '/api/seguimiento?codigo=inexistente');
+  assert.equal(pub.status, 404);
 });

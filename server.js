@@ -9,8 +9,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_KEY = String(process.env.ADMIN_KEY || '').trim();
 
 if (!ADMIN_KEY) {
-  console.error('Falta configurar ADMIN_KEY en las variables de entorno del servidor.');
-  process.exit(1);
+  console.warn('ADMIN_KEY no está configurada: la página pública funciona, pero las rutas /api/admin responderán 503 hasta definirla en las variables de entorno.');
 }
 
 // Claves administrativas aceptadas. ADMIN_KEY es la principal; ADMIN_KEYS permite
@@ -333,6 +332,10 @@ const server = http.createServer(async (req, res) => {
     // RUTAS ADMINISTRATIVAS
     if (ruta !== '/api/admin' && !ruta.startsWith('/api/admin/')) {
       return enviar(res, 404, { error: 'Ruta no encontrada' });
+    }
+
+    if (CLAVES_ADMIN.length === 0) {
+      return enviar(res, 503, { error: 'Administración no configurada: define ADMIN_KEY en las variables de entorno del servidor.' });
     }
 
     if (!claveValida(req.headers.authorization)) {
